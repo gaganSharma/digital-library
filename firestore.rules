@@ -1,0 +1,33 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // User profile: owner can read and update safe profile/preference fields only.
+    // The `role` field is immutable from client SDKs (managed via Admin SDK / custom claims).
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.role == 'user'
+        && request.resource.data.uid == uid;
+      allow update: if isOwner(uid)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'uid', 'createdAt']);
+
+      // User-scoped reading progress and bookmarks
+      match /readingState/{bookId} {
+        allow read, write: if isOwner(uid);
+      }
+    }
+
+    // Support tickets: created via server API (/api/support) using Admin SDK
+    match /supportTickets/{ticketId} {
+      allow read, write: if false;
+    }
+  }
+}
