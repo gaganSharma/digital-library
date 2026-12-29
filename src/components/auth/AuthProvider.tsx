@@ -122,13 +122,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!firebaseReady) {
-      setLoading(false);
       return;
     }
 
     const auth = getFirebaseAuth();
     if (!auth) {
-      setLoading(false);
       return;
     }
 

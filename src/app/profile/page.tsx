@@ -39,35 +39,34 @@ export default function ProfilePage() {
     updatePreferences,
   } = useAuth();
 
-  const [displayName, setDisplayName] = useState("");
-  const [theme, setTheme] = useState<ReaderTheme>(preferences.theme);
-  const [fontSize, setFontSize] = useState<number>(preferences.fontSize);
-  const [fontFamily, setFontFamily] = useState<ReaderFontFamily>(
-    preferences.fontFamily
-  );
+  const [draftName, setDraftName] = useState<string | null>(null);
+  const [draftPrefs, setDraftPrefs] = useState<{
+    theme?: ReaderTheme;
+    fontSize?: number;
+    fontFamily?: ReaderFontFamily;
+  }>({});
   const [readingStates, setReadingStates] = useState<Record<string, ReadingState>>(
     {}
   );
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (profile) {
-      setDisplayName(profile.displayName || "");
-    }
-  }, [profile]);
-
-  useEffect(() => {
-    setTheme(preferences.theme);
-    setFontSize(preferences.fontSize);
-    setFontFamily(preferences.fontFamily);
-  }, [preferences]);
+  const displayName = draftName ?? profile?.displayName ?? "";
+  const theme = draftPrefs.theme ?? preferences.theme;
+  const fontSize = draftPrefs.fontSize ?? preferences.fontSize;
+  const fontFamily = draftPrefs.fontFamily ?? preferences.fontFamily;
 
   useEffect(() => {
     if (!user) return;
+    let cancelled = false;
     fetchAllReadingStates(user.uid)
-      .then(setReadingStates)
+      .then((data) => {
+        if (!cancelled) setReadingStates(data);
+      })
       .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, [user]);
 
   if (loading) {
@@ -289,7 +288,7 @@ export default function ProfilePage() {
               <input
                 type="text"
                 value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
+                onChange={(e) => setDraftName(e.target.value)}
                 placeholder="Your display name"
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
               />
@@ -317,7 +316,9 @@ export default function ProfilePage() {
                     <button
                       key={opt}
                       type="button"
-                      onClick={() => setTheme(opt)}
+                      onClick={() =>
+                        setDraftPrefs((p) => ({ ...p, theme: opt }))
+                      }
                       className={`rounded-lg border px-3 py-2 text-xs font-medium capitalize transition ${
                         theme === opt
                           ? "border-slate-900 bg-slate-900 text-white"
@@ -340,7 +341,9 @@ export default function ProfilePage() {
                       <button
                         key={font}
                         type="button"
-                        onClick={() => setFontFamily(font)}
+                        onClick={() =>
+                          setDraftPrefs((p) => ({ ...p, fontFamily: font }))
+                        }
                         className={`rounded-lg border px-3 py-2 text-xs font-medium capitalize transition ${
                           fontFamily === font
                             ? "border-slate-900 bg-slate-900 text-white"
@@ -366,7 +369,12 @@ export default function ProfilePage() {
                 max={26}
                 step={1}
                 value={fontSize}
-                onChange={(e) => setFontSize(Number(e.target.value))}
+                onChange={(e) =>
+                  setDraftPrefs((p) => ({
+                    ...p,
+                    fontSize: Number(e.target.value),
+                  }))
+                }
                 className="w-full accent-slate-900"
               />
             </div>

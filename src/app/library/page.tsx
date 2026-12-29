@@ -21,14 +21,19 @@ export default function LibraryPage() {
   >({});
 
   useEffect(() => {
-    if (!user) {
-      setReadingStates({});
-      return;
-    }
+    if (!user) return;
+    let cancelled = false;
     fetchAllReadingStates(user.uid)
-      .then(setReadingStates)
+      .then((data) => {
+        if (!cancelled) setReadingStates(data);
+      })
       .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, [user]);
+
+  const activeReadingStates = user ? readingStates : {};
 
   const filteredBooks = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -135,7 +140,7 @@ export default function LibraryPage() {
                   key={book.id}
                   book={book}
                   locked={!canAccessBook(book.scope, tier)}
-                  readingState={readingStates[book.id]}
+                  readingState={activeReadingStates[book.id]}
                 />
               ))}
             </div>
@@ -170,7 +175,7 @@ export default function LibraryPage() {
                   key={book.id}
                   book={book}
                   locked={!canAccessBook(book.scope, tier)}
-                  readingState={readingStates[book.id]}
+                  readingState={activeReadingStates[book.id]}
                 />
               ))}
             </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { CheckCircle2, ChevronDown, HelpCircle, LifeBuoy, Send } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import type { SupportCategory } from "@/lib/types";
@@ -27,8 +27,8 @@ const FAQS = [
 export default function SupportPage() {
   const { user, profile } = useAuth();
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [nameInput, setNameInput] = useState<string | null>(null);
+  const [emailInput, setEmailInput] = useState<string | null>(null);
   const [category, setCategory] = useState<SupportCategory>("reader");
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
@@ -36,12 +36,8 @@ export default function SupportPage() {
   const [error, setError] = useState<string | null>(null);
   const [submittedId, setSubmittedId] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (profile?.displayName && !name) setName(profile.displayName);
-    if ((profile?.email || user?.email) && !email) {
-      setEmail(profile?.email || user?.email || "");
-    }
-  }, [profile, user, name, email]);
+  const name = nameInput ?? profile?.displayName ?? "";
+  const email = emailInput ?? profile?.email ?? user?.email ?? "";
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -165,7 +161,7 @@ export default function SupportPage() {
                   type="text"
                   required
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => setNameInput(e.target.value)}
                   placeholder="Alex Reader"
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
                 />
@@ -178,7 +174,7 @@ export default function SupportPage() {
                   type="email"
                   required
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => setEmailInput(e.target.value)}
                   placeholder="you@example.com"
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
                 />
