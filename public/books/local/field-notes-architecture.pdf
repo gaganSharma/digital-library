@@ -1,0 +1,96 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+2 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+3 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R 9 0 R] /Count 3 >>
+endobj
+4 0 obj
+<< /Length 499 >>
+stream
+BT
+/F2 20 Tf
+56 740 Td
+(Section 1: Tiered Library Access) Tj
+/F1 11 Tf
+0 -26 Td
+(Field Notes on Access & Architecture — Marcus Thorne | Page 1 of 3) Tj
+0 -28 Td
+(This volume belongs to the Local collection, reserved for signed-in users, admins, and super admins.) Tj
+0 -18 Td
+(Role-based access control separates public reading from authenticated collections cleanly.) Tj
+0 -18 Td
+(Custom claims on Firebase ID tokens carry the account role across both client views and API checks.) Tj
+0 -18 Td
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 4 0 R >>
+endobj
+6 0 obj
+<< /Length 383 >>
+stream
+BT
+/F2 20 Tf
+56 740 Td
+(Section 2: Static Catalog Delivery) Tj
+/F1 11 Tf
+0 -26 Td
+(Field Notes on Access & Architecture — Marcus Thorne | Page 2 of 3) Tj
+0 -28 Td
+(Without a file upload pipeline, curated PDF and EPUB volumes load reliably with zero storage drift.) Tj
+0 -18 Td
+(Client-side rendering via Mozilla PDF.js keeps page rasterization responsive and crisp.) Tj
+0 -18 Td
+ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 6 0 R >>
+endobj
+8 0 obj
+<< /Length 367 >>
+stream
+BT
+/F2 20 Tf
+56 740 Td
+(Section 3: Stateful Reading Progress) Tj
+/F1 11 Tf
+0 -26 Td
+(Field Notes on Access & Architecture — Marcus Thorne | Page 3 of 3) Tj
+0 -28 Td
+(Each authenticated user maintains an isolated readingState document scoped to their unique UID.) Tj
+0 -18 Td
+(Bookmarks and last-opened timestamps persist across sessions and devices.) Tj
+0 -18 Td
+ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 8 0 R >>
+endobj
+10 0 obj
+<< /Type /Catalog /Pages 3 0 R >>
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000009 00000 n 
+0000000079 00000 n 
+0000000154 00000 n 
+0000000223 00000 n 
+0000000773 00000 n 
+0000000909 00000 n 
+0000001343 00000 n 
+0000001479 00000 n 
+0000001897 00000 n 
+0000002033 00000 n 
+trailer
+<< /Size 11 /Root 10 0 R >>
+startxref
+2083
+%%EOF
