@@ -14,8 +14,8 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if isOwner(uid);
       allow create: if isOwner(uid)
-        && request.resource.data.role == 'user'
-        && request.resource.data.uid == uid;
+        && request.resource.data.uid == uid
+        && (request.resource.data.role == 'user' || request.resource.data.role == request.auth.token.role);
       allow update: if isOwner(uid)
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'uid', 'createdAt']);
 

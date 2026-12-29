@@ -19,6 +19,7 @@ import {
 } from "@/lib/firebase-client";
 import {
   DEFAULT_READER_PREFERENCES,
+  ensureUserProfileInFirestore,
   fetchUserProfile,
   loadLocalPreferences,
   saveLocalPreferences,
@@ -89,9 +90,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const resolvedRole = normalizeRole(tokenResult.claims.role);
       setRole(resolvedRole);
 
-      const loadedProfile = await fetchUserProfile(firebaseUser.uid).catch(
+      const fallbackName =
+        firebaseUser.displayName ??
+        (firebaseUser.email ? firebaseUser.email.split("@")[0] : "Reader");
+
+      let loadedProfile = await fetchUserProfile(firebaseUser.uid).catch(
         () => null
       );
+
+      if (!loadedProfile) {
+        loadedProfile = await ensureUserProfileInFirestore({
+          uid: firebaseUser.uid,
+          email: firebaseUser.email ?? "",
+          displayName: fallbackName,
+          photoURL: firebaseUser.photoURL ?? null,
+          role: resolvedRole,
+        }).catch(() => null);
+      }
 
       if (loadedProfile) {
         setProfile({ ...loadedProfile, role: resolvedRole });
@@ -103,9 +118,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const fallbackProfile: UserProfile = {
           uid: firebaseUser.uid,
           email: firebaseUser.email ?? "",
-          displayName:
-            firebaseUser.displayName ??
-            (firebaseUser.email ? firebaseUser.email.split("@")[0] : "Reader"),
+          displayName: fallbackName,
           photoURL: firebaseUser.photoURL ?? null,
           role: resolvedRole,
           preferences: loadLocalPreferences(),

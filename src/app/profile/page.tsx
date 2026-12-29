@@ -128,12 +128,19 @@ export default function ProfilePage() {
     try {
       const trimmed = displayName.trim() || "Reader";
       await updateProfile(user, { displayName: trimmed }).catch(() => {});
-      await updateUserProfileFields(user.uid, { displayName: trimmed });
+      await updateUserProfileFields(user.uid, {
+        email: user.email ?? "",
+        displayName: trimmed,
+        photoURL: user.photoURL ?? null,
+      });
       await updatePreferences({ theme, fontSize, fontFamily });
       await refreshProfile();
-      setStatusMsg("Profile and reader preferences saved.");
-    } catch {
-      setStatusMsg("Could not save changes to Firestore. Preferences saved locally.");
+      setStatusMsg("Profile and reader preferences saved to Firestore.");
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : "Firestore write failed";
+      setStatusMsg(
+        `Could not save to Firestore (${detail}). Ensure Cloud Firestore API is enabled and rules are published.`
+      );
     } finally {
       setSaving(false);
     }

@@ -66,6 +66,16 @@ export function EpubReader({
   const viewerRef = useRef<HTMLDivElement | null>(null);
   const renditionRef = useRef<Rendition | null>(null);
   const epubBookRef = useRef<EpubBook | null>(null);
+  const preferencesRef = useRef<ReaderPreferences>(preferences);
+  const onProgressChangeRef = useRef(onProgressChange);
+
+  useEffect(() => {
+    preferencesRef.current = preferences;
+  }, [preferences]);
+
+  useEffect(() => {
+    onProgressChangeRef.current = onProgressChange;
+  }, [onProgressChange]);
 
   const [toc, setToc] = useState<TocEntry[]>([]);
   const [currentCfi, setCurrentCfi] = useState<string>(initialCfi ?? "");
@@ -97,9 +107,10 @@ export function EpubReader({
   useEffect(() => {
     let cancelled = false;
     let instance: EpubBook | null = null;
+    const containerEl = viewerRef.current;
 
     async function initEpub() {
-      if (!viewerRef.current) return;
+      if (!containerEl) return;
       setLoading(true);
       setError(null);
 
@@ -109,46 +120,76 @@ export function EpubReader({
         const buffer = await res.arrayBuffer();
         if (cancelled || !viewerRef.current) return;
 
+        // Clear any leftover DOM nodes from prior renders (React Strict Mode)
+        containerEl.innerHTML = "";
+
         const epubModule = await import("epubjs");
         const ePub = epubModule.default;
+        if (cancelled || !viewerRef.current) return;
+
         instance = ePub(buffer);
         epubBookRef.current = instance;
 
-        const rendition = instance.renderTo(viewerRef.current, {
+        await instance.ready;
+        if (cancelled || !viewerRef.current) {
+          instance.destroy();
+          instance = null;
+          return;
+        }
+
+        const rendition = instance.renderTo(containerEl, {
           width: "100%",
           height: "100%",
           spread: "none",
         });
         renditionRef.current = rendition;
 
-        applyRenditionStyles(rendition, preferences);
-
-        await rendition.display(initialCfi || undefined);
-        if (cancelled) return;
+        applyRenditionStyles(rendition, preferencesRef.current);
 
         const nav = await instance.loaded.navigation;
         if (!cancelled && nav?.toc) {
           setToc(flattenToc(nav.toc));
         }
 
-        await instance.ready;
-        await instance.locations.generate(1024).catch(() => {});
+        const spineItems =
+          (instance.spine as unknown as { spineItems?: unknown[] })
+            ?.spineItems ?? [];
+        const spineCount = Math.max(1, spineItems.length);
 
-        rendition.on("relocated", (location: { start?: { cfi?: string } }) => {
-          const cfi = location?.start?.cfi ?? "";
-          setCurrentCfi(cfi);
-          let pct = 0;
-          if (cfi && instance?.locations) {
-            const rawPct = instance.locations.percentageFromCfi(cfi);
-            if (typeof rawPct === "number" && !Number.isNaN(rawPct)) {
-              pct = Math.round(rawPct * 100);
+        rendition.on(
+          "relocated",
+          (location: {
+            start?: {
+              cfi?: string;
+              index?: number;
+              displayed?: { page?: number; total?: number };
+            };
+          }) => {
+            if (cancelled) return;
+            const cfi = location?.start?.cfi ?? "";
+            setCurrentCfi(cfi);
+
+            const idx = location?.start?.index ?? 0;
+            const page = location?.start?.displayed?.page ?? 1;
+            const total = Math.max(1, location?.start?.displayed?.total ?? 1);
+            const pct = Math.min(
+              100,
+              Math.max(0, Math.round(((idx + page / total) / spineCount) * 100))
+            );
+            setPercentage(pct);
+            if (cfi) {
+              onProgressChangeRef.current({ percentage: pct, cfi });
             }
           }
-          setPercentage(pct);
-          if (cfi) {
-            onProgressChange({ percentage: pct, cfi });
+        );
+
+        try {
+          await rendition.display(initialCfi || undefined);
+        } catch {
+          if (!cancelled) {
+            await rendition.display();
           }
-        });
+        }
       } catch (err) {
         console.error("EPUB error:", err);
         if (!cancelled) setError("Could not load EPUB book.");
@@ -163,11 +204,16 @@ export function EpubReader({
       cancelled = true;
       renditionRef.current = null;
       epubBookRef.current = null;
-      instance?.destroy();
+      try {
+        instance?.destroy();
+      } catch {
+        // Ignore teardown errors from epubjs during rapid unmount
+      }
+      if (containerEl) {
+        containerEl.innerHTML = "";
+      }
     };
-    // Intentionally re-init only when book or initialCfi changes
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [book.filePath, initialCfi]);
+  }, [book.filePath, initialCfi, applyRenditionStyles]);
 
   useEffect(() => {
     if (renditionRef.current) {

@@ -33,6 +33,11 @@ export function PdfReader({
 }: PdfReaderProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const renderTaskRef = useRef<{ cancel: () => void } | null>(null);
+  const onProgressChangeRef = useRef(onProgressChange);
+
+  useEffect(() => {
+    onProgressChangeRef.current = onProgressChange;
+  }, [onProgressChange]);
 
   const [pdfDoc, setPdfDoc] = useState<PDFDocumentProxy | null>(null);
   const [totalPages, setTotalPages] = useState(0);
@@ -167,7 +172,7 @@ export function PdfReader({
     renderCurrentPage();
 
     const pct = totalPages > 0 ? (currentPage / totalPages) * 100 : 0;
-    onProgressChange({
+    onProgressChangeRef.current({
       percentage: pct,
       page: currentPage,
       totalPages,
@@ -177,7 +182,7 @@ export function PdfReader({
       cancelled = true;
       renderTaskRef.current?.cancel();
     };
-  }, [pdfDoc, currentPage, scale, totalPages, onProgressChange]);
+  }, [pdfDoc, currentPage, scale, totalPages, loading]);
 
   const goToPage = useCallback(
     (target: number) => {
